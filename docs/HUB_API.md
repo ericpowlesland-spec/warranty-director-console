@@ -77,7 +77,15 @@ Director flatten (`server/normalize.js`):
 | `parts[].part_number`, `qty_req`, `unit_retail` | `parts[]` |
 | `documents[]` (`id`, `filename`, `doc_type`, `description`) | `photos[]` — **no `url` on the document** |
 
-Photo preview is a console proxy: `/api/hub-doc/{id}?ro=&file=` and `/api/local-doc?ro=&file=`. Hub `GET /api/v1/documents/{id}`, `/files/{id}`, and `/invoices/{ro}/documents` are **404 unknown route**. Upload that did work: `POST /api/v1/invoices/{invoice_id}/documents` (multipart). This console does not invent those GETs; it serves `LOCAL_DOCS_DIR/RO_{ro}/{filename}` (default `/workspace/lizzy-scraper/downloads`).
+Photo preview is `/api/local-doc?ro=&file=` (and `/api/hub-doc/{id}` as the same local lookup). Hub `GET /api/v1/documents/{id}`, `/files/{id}`, and `/invoices/{ro}/documents` are **404 unknown route**. Upload that did work: `POST /api/v1/invoices/{invoice_id}/documents` (multipart). Files are served from `LOCAL_DOCS_DIR/RO_{ro}/{filename}` (default `/workspace/lizzy-scraper/downloads`).
+
+`documents[].doc_type` is `"photo"` — that is not a map role. Roles come from `PHOTO_SORT_DIR/{ro}.json` (lizzy shape: `assignments[]` with `file`, `assignment`, `auditor[]`):
+
+- `UNIT_ID` / `VIN` → VIN
+- `HOURS` → hours
+- `WHOLE_MACHINE` → unit
+- auditor `failure_location` → in-situ, `close_up` → close-up, `part_off` → part-off, `after_repair` → after-repair
+- Identity assignment wins over close-up
 
 EXAMPLE fallbacks are mock-mode only. A live row with `unit.vin` must never show `EXAMPLE-UNIT-UNKNOWN`.
 

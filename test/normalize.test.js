@@ -60,7 +60,7 @@ test("normalize flattens live hub claim 47 / RO 564326 shape", () => {
   assert.equal(claim.photos.length, 10);
   assert.equal(claim.photos[0].filename, "test-564326-vin.jpg");
   assert.equal(claim.photos[0].role, "VIN");
-  assert.match(claim.photos[0].preview, /\/api\/hub-doc\/501/);
+  assert.match(claim.photos[0].preview, /\/api\/local-doc/);
   assert.ok(!JSON.stringify(claim).includes("EXAMPLE-UNIT-UNKNOWN"));
   assert.ok(!claim.photos.some((p) => String(p.filename).startsWith("EXAMPLE-")));
 });

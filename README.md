@@ -53,6 +53,8 @@ Known hub routes (only these are called): `GET /api/v1/claims`, `GET /api/v1/cla
 
 Photos on a live claim have no `url`. Hub GET `/api/v1/documents/{id}` is 404. Drop files at `LOCAL_DOCS_DIR/RO_{roNumber}/{filename}` (default `/workspace/lizzy-scraper/downloads`) so the workstation can render them.
 
+Photo Assignment Map roles come from `PHOTO_SORT_DIR/{ro}.json` (`assignments[].file` / `assignment` / `auditor[]`). Hub `doc_type: photo` is not a role and is never treated as close-up.
+
 ## Deploy (Node)
 
 This is a single Node process: Express API + static `public/`.

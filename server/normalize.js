@@ -1,5 +1,6 @@
 import { computeGateB, computeGateC, normalizeGateA } from "./gates.js";
 import { CLAIM_STATUSES, LOCATIONS, PHOTO_ROLES, SHARED_IDENTITY_ROLES } from "./constants.js";
+import { loadPhotoSortIndex, roleForDocument } from "./photo-sort.js";
 
 function pick(obj, keys, fallback = "") {
   if (!obj || typeof obj !== "object") return fallback;
@@ -52,30 +53,20 @@ function asCustomer(value) {
 }
 
 function inferPhotoRole(raw) {
-  const explicit = String(pick(raw, ["role", "assignment"], "")).trim();
+  const explicit = String(pick(raw, ["role"], "")).trim();
   if (PHOTO_ROLES.includes(explicit)) return explicit;
-  const blob = [raw.description, raw.filename, raw.name, raw.caption, raw.title, raw.kind, raw.type]
+  const blob = [raw.description, raw.filename, raw.name, raw.caption, raw.title]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
   if (/\bvin\b|serial.?plate|data.?plate/.test(blob)) return "VIN";
-  if (/\bhours?\b|hour.?meter|hobbs|meter/.test(blob)) return "hours";
+  if (/\bhours?\b|hour.?meter|hobbs/.test(blob)) return "hours";
   if (/\b(whole.?unit|unit.?shot|overview|left side|right side|machine|tractor|excavator)\b/.test(blob)) return "unit";
   if (/\bin[-\s]?situ\b|on the machine|installed/.test(blob)) return "in-situ";
   if (/\bclose[-\s]?up\b|macro/.test(blob)) return "close-up";
   if (/\bpart[-\s]?off\b|on the bench|removed/.test(blob)) return "part-off";
   if (/\bafter[-\s]?repair\b|repaired|completed repair/.test(blob)) return "after-repair";
-  const typed = String(pick(raw, ["kind", "type"], "")).trim();
-  if (PHOTO_ROLES.includes(typed)) return typed;
   return "";
-}
-
-export function photoPreviewUrl({ id, filename, roNumber }) {
-  const q = new URLSearchParams();
-  if (roNumber) q.set("ro", String(roNumber));
-  if (filename) q.set("file", String(filename));
-  const suffix = q.toString() ? `?${q}` : "";
-  return `/api/hub-doc/${encodeURIComponent(id)}${suffix}`;
 }
 
 export function localDocUrl({ filename, roNumber }) {
@@ -85,10 +76,13 @@ export function localDocUrl({ filename, roNumber }) {
   return `/api/local-doc?${q}`;
 }
 
-function normalizePhoto(raw, index, roNumber, source) {
-  const role = inferPhotoRole(raw);
+function normalizePhoto(raw, index, roNumber, source, sortIndex) {
   const id = String(pick(raw, ["id", "photo_id", "doc_id"], `${index + 1}`));
   const filename = String(pick(raw, ["filename", "name", "file"], source === "mock" ? `EXAMPLE-photo-${index + 1}.svg` : `document-${id}`));
+  const docType = String(pick(raw, ["doc_type", "docType", "type", "kind"], "")).toLowerCase();
+  const overlayRole = roleForDocument(filename, sortIndex, raw);
+  const inferred = inferPhotoRole(raw);
+  const role = overlayRole || inferred;
   const caption = String(
     pick(raw, ["description", "caption", "label", "title"], source === "mock" ? `EXAMPLE photo — ${role || "doc"}` : filename),
   );
@@ -98,10 +92,10 @@ function normalizePhoto(raw, index, roNumber, source) {
     sharedIdentity: Boolean(raw.sharedIdentity ?? raw.shared_identity ?? SHARED_IDENTITY_ROLES.includes(role)),
     filename,
     caption,
-    docType: String(pick(raw, ["doc_type", "docType"], "")),
+    docType,
     strengths: asArray(raw.strengths).map(String),
     weaknesses: asArray(raw.weaknesses).map(String),
-    preview: raw.preview || raw.url || photoPreviewUrl({ id, filename, roNumber }),
+    preview: raw.preview || localDocUrl({ filename, roNumber }),
     localPreview: localDocUrl({ filename, roNumber }),
     roNumber,
   };
@@ -171,7 +165,7 @@ function gateAFromHub(raw) {
  * Live hub (verified 2026-08-21) nests VIN/hours on `unit`, labor on `punches`,
  * photos on `documents`. EXAMPLE strings are mock-only.
  */
-export function normalizeClaim(raw, { source = "hub" } = {}) {
+export function normalizeClaim(raw, { source = "hub", photoSort } = {}) {
   if (!raw || typeof raw !== "object") {
     throw new Error("Claim payload was empty.");
   }
@@ -188,7 +182,8 @@ export function normalizeClaim(raw, { source = "hub" } = {}) {
   };
 
   const photoRaw = asArray(pick(raw, ["documents", "photos", "images", "docs"], []));
-  const photos = photoRaw.map((p, i) => normalizePhoto(p, i, roNumber, source));
+  const sortIndex = loadPhotoSortIndex(roNumber, photoSort || raw.photo_sort);
+  const photos = photoRaw.map((p, i) => normalizePhoto(p, i, roNumber, source, sortIndex));
   const parts = asArray(raw.parts).map((p, i) => normalizePart(p, i, source));
 
   const punches = asArray(raw.punches);
