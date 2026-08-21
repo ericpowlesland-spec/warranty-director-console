@@ -63,6 +63,8 @@ The hub payload is not published. `server/normalize.js` accepts common wrappers 
 
 Missing Director-only fields (Gate B/C, evidence split, photo roles) are computed locally so the five screens stay real.
 
+Gate C buckets are 20 / 20 / 20 / 15 / 10 / 10 / 10 (105 raw). The board shows a /100 total (`round(raw / 105 * 100)`). The submit UI locks under 80 on that /100 number unless an override flag is set.
+
 ## What this console will never call
 
 - TYM Pulse file / auto-submit
