@@ -73,6 +73,7 @@ export function scorePhotos(photos = []) {
   const max = GATE_C_WEIGHTS.photos;
   const jobRoles = PHOTO_ROLES.filter((r) => !SHARED_IDENTITY_ROLES.includes(r));
   const hits = jobRoles.filter((role) => hasRole(photos, role)).length;
+  if (hits < 2) return 0;
   return clamp(Math.round((hits / jobRoles.length) * max), max);
 }
 
@@ -95,26 +96,36 @@ export function scoreConsistency(claim) {
 }
 
 export function computeGateC(claim) {
+  const photos = claim.photos || [];
+  const inspected = hasRole(photos, "close-up") || hasRole(photos, "part-off");
+  let cause = scoreText(claim.ccc?.cause, GATE_C_WEIGHTS.cause, {
+    min: 40,
+    cap: TYM_CCC_LIMITS.cause,
+  });
+  let correction = scoreText(claim.ccc?.correction, GATE_C_WEIGHTS.correction, {
+    min: 20,
+    cap: TYM_CCC_LIMITS.correction,
+  });
+  if (!inspected) {
+    cause = Math.min(cause, 8);
+    correction = Math.min(correction, 6);
+  }
   const breakdown = {
     identity: scoreIdentity(claim),
     complaint: scoreText(claim.ccc?.complaint, GATE_C_WEIGHTS.complaint, {
       min: 20,
       cap: TYM_CCC_LIMITS.complaint,
     }),
-    cause: scoreText(claim.ccc?.cause, GATE_C_WEIGHTS.cause, {
-      min: 40,
-      cap: TYM_CCC_LIMITS.cause,
-    }),
-    correction: scoreText(claim.ccc?.correction, GATE_C_WEIGHTS.correction, {
-      min: 20,
-      cap: TYM_CCC_LIMITS.correction,
-    }),
-    photos: scorePhotos(claim.photos),
+    cause,
+    correction,
+    photos: scorePhotos(photos),
     partsLabor: scorePartsLabor(claim),
     consistency: scoreConsistency(claim),
   };
-  const total = Object.values(breakdown).reduce((sum, n) => sum + n, 0);
-  return { ...breakdown, total, max: 100 };
+  const rawMax = Object.values(GATE_C_WEIGHTS).reduce((sum, n) => sum + n, 0);
+  const raw = Object.values(breakdown).reduce((sum, n) => sum + n, 0);
+  const total = Math.round((raw / rawMax) * 100);
+  return { ...breakdown, total: clamp(total, 100), max: 100, raw, rawMax };
 }
 
 export function computeGateB(claim) {

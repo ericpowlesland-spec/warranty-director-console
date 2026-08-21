@@ -349,7 +349,7 @@ export function renderGates(state) {
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Gate C · 20/20/20/15/10/10/10</h2></div>
+        <div class="panel-head"><h2>Gate C · 20/20/20/15/10/10/10 → /100</h2></div>
         <div class="panel-body">${gateCBlock(claim)}</div>
       </div>
       <div class="panel">
