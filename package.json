@@ -1,0 +1,19 @@
+{
+  "name": "warranty-director-console",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SR1 Warranty Director console — watch claims and agent work. Does not file TYM Pulse or XCMG OEM claims.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "probe": "node server/probe-cli.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0"
+  }
+}

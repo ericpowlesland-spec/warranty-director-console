@@ -1,0 +1,62 @@
+/** Live hub shape for RO 564326 / claim 47 (ORONO XCMG). Test data only — not a real VIN/customer. */
+
+export const HUB_CLAIM_47 = {
+  id: 47,
+  claim_key: "ORONO:564326:H75359c8d",
+  claim_value: 1840.5,
+  customer: null,
+  dates: {
+    failure: "2026-08-04",
+    completed: "2026-08-06",
+    dms_completed: "2026-08-06",
+    submitted: null,
+    decision: null,
+  },
+  documents: [
+    { id: 501, filename: "test-564326-vin.jpg", doc_type: "photo", description: "VIN plate", size_bytes: 1200, uploaded: "2026-08-06" },
+    { id: 502, filename: "test-564326-hours.jpg", doc_type: "photo", description: "Hour meter", size_bytes: 1100, uploaded: "2026-08-06" },
+    { id: 503, filename: "test-564326-unit.jpg", doc_type: "photo", description: "Whole unit left side", size_bytes: 1400, uploaded: "2026-08-06" },
+    { id: 504, filename: "test-564326-insitu.jpg", doc_type: "photo", description: "Leak in-situ", size_bytes: 1300, uploaded: "2026-08-06" },
+    { id: 505, filename: "test-564326-close.jpg", doc_type: "photo", description: "Close-up of fitting", size_bytes: 1250, uploaded: "2026-08-06" },
+    { id: 506, filename: "test-564326-off.jpg", doc_type: "photo", description: "Part-off on the bench", size_bytes: 1280, uploaded: "2026-08-06" },
+    { id: 507, filename: "test-564326-after.jpg", doc_type: "photo", description: "After-repair dry", size_bytes: 1180, uploaded: "2026-08-06" },
+    { id: 508, filename: "test-564326-08.jpg", doc_type: "photo", description: "Extra angle", size_bytes: 1000, uploaded: "2026-08-06" },
+    { id: 509, filename: "test-564326-09.jpg", doc_type: "photo", description: "Extra angle 2", size_bytes: 1000, uploaded: "2026-08-06" },
+    { id: 510, filename: "test-564326-10.jpg", doc_type: "photo", description: "Extra angle 3", size_bytes: 1000, uploaded: "2026-08-06" },
+  ],
+  flags: [],
+  job_title: "TEST — travel leak at fitting",
+  labor_hours: 2.7,
+  location: "ORONO",
+  manufacturer: "XCMG",
+  open_flags: 0,
+  parts: [
+    { part_number: "TEST-HOSE-1", description: "TEST hose", qty_req: 1, qty_del: 1, unit_cost: 40, unit_retail: 62.5, ext_claim: 62.5 },
+    { part_number: "TEST-CLAMP-2", description: "TEST clamp", qty_req: 2, qty_del: 2, unit_cost: 3, unit_retail: 6.25, ext_claim: 12.5 },
+    { part_number: "TEST-ORING-3", description: "TEST o-ring", qty_req: 1, qty_del: 1, unit_cost: 1.2, unit_retail: 4.0, ext_claim: 4.0 },
+  ],
+  punches: [
+    {
+      technician: "TEST TECH",
+      punch_date: "2026-08-06",
+      start_time: "07:00",
+      end_time: "09:42",
+      duration_min: 162,
+    },
+  ],
+  readiness: 72,
+  ro_number: "564326",
+  status: "needs_info",
+  supplier: "XCMG",
+  unit: {
+    vin: "TESTVIN-ORONO-564326",
+    model: "TEST-XE35U",
+    hours_in: "11.70",
+  },
+  url: "/claim.php?key=ORONO%3A564326%3AH75359c8d",
+  ccc: {
+    complaint: "TEST operator reports oil at the left travel motor after a short run.",
+    cause: "TEST: fitting weep at the factory crimp. Not a rub-through on this TEST unit.",
+    correction: "TEST: replace hose and clamps, clean, pressure-test.",
+  },
+};
