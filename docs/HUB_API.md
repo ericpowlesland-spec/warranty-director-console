@@ -53,15 +53,35 @@ Run `npm run probe` on a machine that has `HUB_API_KEY` to record HTTP codes wit
 { "packet": "<string or object>" }
 ```
 
-## Response shapes we accept
+## Live claim shape (verified 2026-08-21)
 
-The hub payload is not published. `server/normalize.js` accepts common wrappers and field names:
+`GET /api/v1/claims` and `GET /api/v1/claims/{id}` return objects with these keys:
 
-- List: `[...]` or `{ claims: [...] }` or `{ data: [...] }`
-- One: `{ claim: {...} }` or `{ data: {...} }` or a bare object with `id` / `claim_key`
-- Snake or camel: `ro_number`, `job_title`, `meter_hours`, `eligibility`, `ccc.complaint`, etc.
+`ccc`, `claim_key`, `claim_value`, `customer`, `dates`, `documents`, `flags`, `id`, `job_title`, `labor_hours`, `location`, `manufacturer`, `open_flags`, `parts`, `punches`, `readiness`, `ro_number`, `status`, `supplier`, `unit`, `url`
 
-Missing Director-only fields (Gate B/C, evidence split, photo roles) are computed locally so the five screens stay real.
+Director flatten (`server/normalize.js`):
+
+| Hub | Director |
+| --- | --- |
+| `unit.vin` | `vin` |
+| `unit.hours_in` (string `"11.70"`) | `hours` (number) |
+| `unit.model` | `model` |
+| `location` | `store` |
+| `manufacturer` | `oem` |
+| `job_title` | `jobTitle` |
+| `dates.failure` | `master.dateOfFailure` |
+| `customer` (often null) | `master.customerLabel` (blank if null) |
+| `punches[].duration_min / 60` | `labor[].hours` |
+| `punches` technician + punch_date | `labor[].description` |
+| `labor_hours` | labor line only when `punches` is empty |
+| `parts[].part_number`, `qty_req`, `unit_retail` | `parts[]` |
+| `documents[]` (`id`, `filename`, `doc_type`, `description`) | `photos[]` — **no `url` on the document** |
+
+Photo preview is a console proxy: `/api/hub-doc/{id}?ro=&file=` and `/api/local-doc?ro=&file=`. Hub `GET /api/v1/documents/{id}`, `/files/{id}`, and `/invoices/{ro}/documents` are **404 unknown route**. Upload that did work: `POST /api/v1/invoices/{invoice_id}/documents` (multipart). This console does not invent those GETs; it serves `LOCAL_DOCS_DIR/RO_{ro}/{filename}` (default `/workspace/lizzy-scraper/downloads`).
+
+EXAMPLE fallbacks are mock-mode only. A live row with `unit.vin` must never show `EXAMPLE-UNIT-UNKNOWN`.
+
+List wrappers still accepted: `[...]` or `{ claims: [...] }` or `{ data: [...] }`.
 
 Gate C buckets are 20 / 20 / 20 / 15 / 10 / 10 / 10 (105 raw). The board shows a /100 total (`round(raw / 105 * 100)`). The submit UI locks under 80 on that /100 number unless an override flag is set.
 

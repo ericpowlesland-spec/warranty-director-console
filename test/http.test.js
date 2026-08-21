@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { app } from "../server/index.js";
+import { normalizeClaim } from "../server/normalize.js";
+import { HUB_CLAIM_47 } from "./hub-claim-47.js";
 
 function listen() {
   return new Promise((resolve) => {
@@ -53,4 +58,20 @@ test("health, queue, workstation, activity, gates, approval, no OEM file", async
   const html = await page.text();
   assert.match(html, /Director/);
   assert.match(html, /Morning/);
+
+  const mapped = normalizeClaim(HUB_CLAIM_47, { source: "hub" });
+  assert.equal(mapped.vin, "TESTVIN-ORONO-564326");
+  assert.notEqual(mapped.vin, "EXAMPLE-UNIT-UNKNOWN");
+
+  const root = mkdtempSync(join(tmpdir(), "sr1-docs-"));
+  mkdirSync(join(root, "RO_564326"));
+  writeFileSync(join(root, "RO_564326", "test-564326-vin.jpg"), "test-bytes");
+  process.env.LOCAL_DOCS_DIR = root;
+  const doc = await fetch(
+    `http://127.0.0.1:${server.address().port}/api/local-doc?ro=564326&file=test-564326-vin.jpg`,
+  );
+  assert.equal(doc.status, 200);
+  assert.equal(await doc.text(), "test-bytes");
+  const missing = await json(server, "/api/hub-doc/501?ro=564326&file=no-such.jpg");
+  assert.equal(missing.status, 404);
 });

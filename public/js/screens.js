@@ -68,7 +68,7 @@ export function renderQueue(state) {
         <a class="btn sm" href="#/queue">Clear filters</a>
       </div>
       <div class="filters">
-        <input class="search" id="qSearch" placeholder="RO, job, EXAMPLE VIN…" value="${esc(q || "")}">
+        <input class="search" id="qSearch" placeholder="RO, job, VIN…" value="${esc(q || "")}">
         <select id="qOem">
           <option value="">All OEM</option>
           <option ${oem === "TYM" ? "selected" : ""}>TYM</option>
@@ -92,7 +92,7 @@ export function renderQueue(state) {
               <td>${readyMeter(c.gateC?.total)}</td>
               <td>
                 <div class="job-title">${esc(c.jobTitle)}</div>
-                <div class="job-sub mono">${esc(c.roNumber)}${c.jobNumber ? " · " + esc(c.jobNumber) : ""} · ${esc(c.vin)}</div>
+                <div class="job-sub mono">${esc(c.roNumber)}${c.model ? " · " + esc(c.model) : ""}${c.jobNumber ? " · " + esc(c.jobNumber) : ""} · ${esc(c.vin || "—")}</div>
               </td>
               <td>${esc(c.store)}</td>
               <td><span class="mfg" data-m="${esc(c.oem)}">${esc(c.oem)}</span></td>
@@ -115,8 +115,8 @@ function photoSlot(photo, role) {
     return `<div class="photo-slot empty">No ${esc(role)}</div>`;
   }
   const img = photo.preview
-    ? `<img src="${esc(photo.preview)}" alt="${esc(photo.caption)}">`
-    : `<div class="empty" style="height:88px;padding:20px 8px">EXAMPLE file ${esc(photo.filename)}</div>`;
+    ? `<img src="${esc(photo.preview)}" alt="${esc(photo.caption)}" onerror="this.style.display='none'">`
+    : `<div class="empty" style="height:88px;padding:20px 8px">${esc(photo.filename || "No file")}</div>`;
   return `<div class="photo-slot">
     ${img}
     <div class="meta">
@@ -171,6 +171,7 @@ export function renderClaim(state) {
       </div>
       <dl class="kv" style="min-width:280px">
         <dt>Hours</dt><dd class="mono">${esc(claim.hours)}</dd>
+        <dt>Model</dt><dd class="mono">${esc(claim.model || "—")}</dd>
         <dt>Job</dt><dd class="mono">${esc(claim.jobNumber || "—")}</dd>
         <dt>Decision</dt><dd>${esc(claim.humanDecision || "—")}</dd>
         <dt>Source</dt><dd class="mono">${esc(claim.source || state.source || "—")}</dd>
@@ -210,7 +211,7 @@ export function renderClaim(state) {
               .map(
                 (p) => `<tr><td class="mono">${esc(p.partNo)}</td><td>${esc(p.description)}</td><td class="mono">${esc(p.qty)}</td><td class="mono">${money(p.cost)}</td></tr>`,
               )
-              .join("") || `<tr><td colspan="4" class="muted">No parts on this EXAMPLE/hub job.</td></tr>`}</tbody></table>
+              .join("") || `<tr><td colspan="4" class="muted">No parts on this job.</td></tr>`}</tbody></table>
           </div>
         </div>
         <div class="panel">
@@ -221,7 +222,7 @@ export function renderClaim(state) {
               .map(
                 (p) => `<tr><td class="mono">${esc(p.opCode)}</td><td>${esc(p.description)}</td><td class="mono">${esc(p.hours)}</td><td class="mono">${money(p.rate)}</td></tr>`,
               )
-              .join("") || `<tr><td colspan="4" class="muted">No labor on this EXAMPLE/hub job.</td></tr>`}</tbody></table>
+              .join("") || `<tr><td colspan="4" class="muted">No labor punches on this job.</td></tr>`}</tbody></table>
           </div>
         </div>
         <div class="panel">

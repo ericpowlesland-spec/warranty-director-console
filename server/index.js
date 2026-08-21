@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { CLOCK_TZ, FORBIDDEN_ACTIONS, GATE_A, LOCATIONS, OEMS } from "./constants.js";
+import { resolveLocalDoc, sendLocalFile } from "./docs-proxy.js";
 import { applyQueueFilters } from "./gates.js";
 import { hubConfig, probeHub } from "./hub.js";
 import { createStore } from "./store.js";
@@ -151,6 +152,41 @@ app.get("/api/activity", async (_req, res) => {
   } catch (err) {
     sendError(res, err);
   }
+});
+
+function sendDoc404(res, detail) {
+  res.status(404).json({
+    ok: false,
+    error: "not_found",
+    message: detail,
+    hubGetsTried: [
+      "GET /api/v1/documents/{id} — 404 unknown route (2026-08-21)",
+      "GET /api/v1/files/{id} — 404 unknown route",
+      "GET /api/v1/invoices/{ro}/documents — 404 unknown route",
+    ],
+    hint: "Hub upload is POST /api/v1/invoices/{invoice_id}/documents (multipart). Review files from LOCAL_DOCS_DIR/RO_{ro}/{filename}.",
+  });
+}
+
+app.get("/api/local-doc", (req, res) => {
+  const path = resolveLocalDoc(req.query.ro, req.query.file);
+  if (!path) {
+    sendDoc404(res, "No local file under LOCAL_DOCS_DIR for that RO/filename.");
+    return;
+  }
+  sendLocalFile(res, path);
+});
+
+app.get("/api/hub-doc/:id", (req, res) => {
+  const path = resolveLocalDoc(req.query.ro, req.query.file);
+  if (path) {
+    sendLocalFile(res, path);
+    return;
+  }
+  sendDoc404(
+    res,
+    `No working hub GET for document ${req.params.id}. File is not in LOCAL_DOCS_DIR.`,
+  );
 });
 
 app.post("/api/oem/submit", (_req, res) => {

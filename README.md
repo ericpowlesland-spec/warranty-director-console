@@ -51,6 +51,8 @@ Restart `npm start`. The header pill reads `LIVE HUB` when `GET /api/v1/claims` 
 
 Known hub routes (only these are called): `GET /api/v1/claims`, `GET /api/v1/claims/{id}`, `POST /api/v1/claims/{id}/ccc`, `POST /api/v1/claims/{id}/status`, `POST /api/v1/packets`. Probe notes: [docs/HUB_API.md](docs/HUB_API.md). `npm run probe` prints live HTTP codes when a key is present.
 
+Photos on a live claim have no `url`. Hub GET `/api/v1/documents/{id}` is 404. Drop files at `LOCAL_DOCS_DIR/RO_{roNumber}/{filename}` (default `/workspace/lizzy-scraper/downloads`) so the workstation can render them.
+
 ## Deploy (Node)
 
 This is a single Node process: Express API + static `public/`.
