@@ -110,48 +110,36 @@ export function renderQueue(state) {
     </div>`;
 }
 
-function photoSlot(photo, role) {
-  if (!photo) {
-    return `<div class="photo-slot empty">No ${esc(role)}</div>`;
-  }
-  const img = photo.preview
-    ? `<img src="${esc(photo.preview)}" alt="${esc(photo.caption)}" onerror="this.style.display='none'">`
-    : `<div class="empty" style="height:88px;padding:20px 8px">${esc(photo.filename || "No file")}</div>`;
-  return `<div class="photo-slot">
-    ${img}
-    <div class="meta">
-      <div class="role">${esc(photo.role)}${photo.sharedIdentity ? " · shared" : ""}</div>
-      <div>${esc(photo.caption)}</div>
-    </div>
-  </div>`;
+function roleRank(role) {
+  const i = PHOTO_ROLES.indexOf(role);
+  return i === -1 ? PHOTO_ROLES.length : i;
 }
 
-function photoDetail(photos) {
-  return (photos || [])
+function renderPhotos(photos) {
+  const list = (photos || []).slice().sort((a, b) => roleRank(a.role) - roleRank(b.role));
+  const present = new Set(list.map((p) => p.role).filter((r) => PHOTO_ROLES.includes(r)));
+  const missing = PHOTO_ROLES.filter((role) => !present.has(role));
+  const tiles = list
     .map((p) => {
-      const s = (p.strengths || []).map((x) => `<li>${esc(x)}</li>`).join("");
-      const w = (p.weaknesses || []).map((x) => `<li>${esc(x)}</li>`).join("");
-      return `<div class="panel-body" style="border-top:1px solid var(--border-soft)">
-        <div class="mono muted">${esc(p.role)} · ${esc(p.filename)}</div>
-        <div>${esc(p.caption)}</div>
-        ${s ? `<div class="hint">Strengths</div><ul class="list">${s}</ul>` : ""}
-        ${w ? `<div class="hint">Weaknesses</div><ul class="list bad">${w}</ul>` : ""}
+      const src = p.preview || p.localPreview || "";
+      return `<div class="photo-tile">
+        ${src ? `<img src="${esc(src)}" alt="" onerror="this.style.display='none'">` : `<div class="photo-tile-gap"></div>`}
+        ${p.role ? `<span class="tag slate photo-badge">${esc(p.role)}</span>` : ""}
       </div>`;
     })
     .join("");
+  return `<div class="panel">
+      <div class="panel-head"><h2>Photos</h2><span class="muted">${list.length} file${list.length === 1 ? "" : "s"}</span></div>
+      <div class="panel-body">
+        ${list.length ? `<div class="photo-grid">${tiles}</div>` : `<p class="muted">No photos on this job.</p>`}
+        ${missing.length ? `<p class="muted photo-missing">Missing: ${esc(missing.join(", "))}</p>` : ""}
+      </div>
+    </div>`;
 }
 
 export function renderClaim(state) {
   const claim = state.claim;
   if (!claim) return empty("Pick a claim", "Open Morning and click a row. Workstation is one job.");
-  const shared = (state.sharedIdentity || claim.photos || []).filter((p) => p.sharedIdentity);
-  const uniqueShared = [];
-  const seen = new Set();
-  for (const p of shared) {
-    if (seen.has(p.id)) continue;
-    seen.add(p.id);
-    uniqueShared.push(p);
-  }
   const partsMoney = lineTotal(claim.parts);
   const laborMoney = lineTotal(claim.labor, "hours", "rate");
   const caps = { complaint: 255, cause: 2000, correction: 255 };
@@ -267,24 +255,9 @@ export function renderClaim(state) {
             (f) => `<div class="flag ${esc(f.severity)}"><div class="flag-mark"></div><div><div class="tag ${f.severity === "block" ? "pay" : "question"}">${esc(f.severity)} · ${esc(f.category)}</div><div>${esc(f.message)}</div></div></div>`,
           )
           .join("")}</div>` : ""}
-        <div class="panel">
-          <div class="panel-head"><h2>Shared identity · ${esc(claim.roNumber)}</h2></div>
-          <div class="panel-body">
-            <p class="hint">VIN, hour meter, whole unit — shown on every job of this RO.</p>
-            <div class="identity-strip">${uniqueShared.map((p) => photoSlot(p, p.role)).join("") || "<span class='muted'>No identity photos</span>"}</div>
-          </div>
-        </div>
       </div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h2>Photo assignment map</h2></div>
-      <div class="panel-body">
-        <div class="photo-map">
-          ${PHOTO_ROLES.map((role) => photoSlot((claim.photos || []).find((p) => p.role === role), role)).join("")}
-        </div>
-      </div>
-      ${photoDetail(claim.photos)}
-    </div>
+    ${renderPhotos(claim.photos)}
     <div class="actions" style="margin-bottom:20px">
       <a class="btn" href="#/gates/${esc(claim.id)}">Open gates</a>
       <a class="btn primary" href="#/approval/${esc(claim.id)}">Human approval</a>
